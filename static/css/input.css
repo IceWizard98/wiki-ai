@@ -34,7 +34,7 @@
   }
 
   .btn-primary {
-    @apply px-6 py-3 bg-accent-600 text-white font-medium rounded-xl hover:bg-accent-700 active:bg-accent-800 transition-colors duration-150 cursor-pointer;
+    @apply px-6 py-3 bg-accent-600 text-white font-medium rounded-xl hover:bg-accent-700 transition-colors duration-150 cursor-pointer;
   }
 
   .btn-secondary {

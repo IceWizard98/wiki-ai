@@ -1,4 +1,22 @@
 services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_data:/root/.ollama
+      - ./docker/ollama-entrypoint.sh:/ollama-entrypoint.sh:ro
+    ports:
+      - "11434:11434"
+    environment:
+      - OLLAMA_MODEL=${LLM_MODEL:-llama3.2}
+    entrypoint: ["sh", "/ollama-entrypoint.sh"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:11434/api/tags || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
   wiki-ai:
     build: .
     ports:
@@ -7,10 +25,18 @@ services:
       - ./pages:/app/pages
       - ./data:/app/data
     env_file: .env
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+    depends_on:
+      ollama:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/ || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 15s
+      start_period: 30s
+
+volumes:
+  ollama_data:

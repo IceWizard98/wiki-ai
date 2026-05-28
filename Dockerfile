@@ -5,7 +5,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 
 WORKDIR /build
 
-# Scarica Tailwind CSS standalone CLI — rileva architettura (amd64 o arm64)
+# Scarica Tailwind CSS v3 standalone CLI — rileva architettura (amd64 o arm64)
+# Usa v3 (non v4) perché input.css usa sintassi @tailwind base/components/utilities
+ARG TAILWIND_VERSION=v3.4.17
 RUN ARCH=$(uname -m) && \
     case "$ARCH" in \
       x86_64)  TAILWIND_ARCH="linux-x64" ;; \
@@ -13,7 +15,7 @@ RUN ARCH=$(uname -m) && \
       *) echo "Architettura non supportata: $ARCH" && exit 1 ;; \
     esac && \
     curl -sLo tailwindcss \
-      "https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-${TAILWIND_ARCH}" && \
+      "https://github.com/tailwindlabs/tailwindcss/releases/download/${TAILWIND_VERSION}/tailwindcss-${TAILWIND_ARCH}" && \
     chmod +x tailwindcss
 
 # Copia solo quello che serve per il build CSS

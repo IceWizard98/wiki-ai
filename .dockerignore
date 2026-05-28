@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.env
+pages/.cache/
+tests/
+*.md
+.gitignore
+static/css/main.css
+data/
+dist/
+build/
+*.egg-info/
+.pytest_cache/

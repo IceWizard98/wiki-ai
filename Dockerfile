@@ -1,0 +1,62 @@
+# ─── Stage 1: CSS build con Tailwind standalone CLI ─────────────────────────
+FROM debian:12-slim AS css-builder
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /build
+
+# Scarica Tailwind CSS standalone CLI per linux/amd64
+RUN curl -sLo tailwindcss \
+    https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-x64 \
+    && chmod +x tailwindcss
+
+# Copia solo quello che serve per il build CSS
+COPY tailwind.config.js ./
+COPY static/css/input.css ./static/css/
+COPY app/web/templates/ ./app/web/templates/
+
+# Compila CSS minificato
+RUN ./tailwindcss -i static/css/input.css -o static/css/main.css --minify
+
+# ─── Stage 2: Python deps + pre-download modello embedding ──────────────────
+FROM python:3.11-slim AS py-builder
+
+WORKDIR /build
+
+# Installa dipendenze build
+RUN apt-get update && apt-get install -y --no-install-recommends gcc && rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml ./
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -e . && \
+    pip install --no-cache-dir setuptools
+
+# Pre-scarica modello sentence-transformers (nella cache Hugging Face default)
+ARG EMBEDDING_MODEL=paraphrase-multilingual-mpnet-base-v2
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('${EMBEDDING_MODEL}')"
+
+# ─── Stage 3: Runtime ────────────────────────────────────────────────────────
+FROM python:3.11-slim AS runtime
+
+WORKDIR /app
+
+# Copia venv Python dal builder
+COPY --from=py-builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=py-builder /usr/local/bin /usr/local/bin
+# Copia cache modello embedding
+COPY --from=py-builder /root/.cache /root/.cache
+
+# Copia CSS compilato
+COPY --from=css-builder /build/static/css/main.css /app/static/css/main.css
+
+# Copia codice applicativo
+COPY app/ /app/app/
+COPY static/js/ /app/static/js/
+COPY pyproject.toml /app/
+
+# Crea directory runtime (sovrascritte dai volumi Docker in produzione)
+RUN mkdir -p /app/pages /app/pages/.cache /app/data
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

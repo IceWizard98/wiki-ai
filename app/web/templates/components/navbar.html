@@ -1,0 +1,29 @@
+<nav class="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16 gap-4">
+      <!-- Logo -->
+      <a href="/" class="flex-shrink-0 text-xl font-bold text-accent-600 hover:text-accent-700 transition-colors font-sans tracking-tight">
+        WikiAI
+      </a>
+
+      <!-- Search form -->
+      <form action="/search" method="post" class="flex-1 max-w-xl flex gap-2">
+        <input
+          type="text"
+          name="topic"
+          placeholder="Cerca un argomento..."
+          class="search-input flex-1 text-sm py-2"
+          autocomplete="off"
+        >
+        <button type="submit" class="btn-primary text-sm py-2 px-4">
+          Cerca
+        </button>
+      </form>
+
+      <!-- Random -->
+      <a href="/wiki/random" class="btn-secondary text-sm hidden sm:block flex-shrink-0">
+        Articolo casuale
+      </a>
+    </div>
+  </div>
+</nav>

@@ -1,0 +1,39 @@
+<aside class="space-y-6">
+  <!-- Indice sezioni -->
+  <div id="toc-section" class="bg-slate-50 rounded-xl p-4">
+    <h3 class="sidebar-heading">In questo articolo</h3>
+    <ul id="toc-list" class="space-y-0.5 mt-2"></ul>
+  </div>
+
+  {% if related %}
+  <!-- Articoli correlati -->
+  <div class="bg-slate-50 rounded-xl p-4">
+    <h3 class="sidebar-heading">Vedi anche</h3>
+    <ul class="space-y-2 mt-2">
+      {% for article in related %}
+      <li>
+        <a href="/wiki/{{ article.slug }}" class="sidebar-link">
+          {{ article.title }}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if backlinks %}
+  <!-- Backlinks -->
+  <div class="bg-slate-50 rounded-xl p-4">
+    <h3 class="sidebar-heading">Linkano qui</h3>
+    <ul class="space-y-2 mt-2">
+      {% for article in backlinks %}
+      <li>
+        <a href="/wiki/{{ article.slug }}" class="sidebar-link">
+          {{ article.title }}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</aside>

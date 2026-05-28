@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}WikiAI{% endblock %} — WikiAI</title>
+  <meta name="description" content="{% block description %}Wikipedia generativa in italiano{% endblock %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css">
+  {% block head %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col">
+  {% include "components/navbar.html" %}
+
+  <main class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-slate-400">
+      Contenuti generati dall'intelligenza artificiale a scopo informativo ·
+      <a href="/sitemap.xml" class="hover:text-accent-600 transition-colors">Sitemap</a>
+    </div>
+  </footer>
+
+  <script src="/static/js/toc.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

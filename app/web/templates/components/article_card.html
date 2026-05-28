@@ -1,0 +1,13 @@
+{% macro article_card(article) %}
+<a href="/wiki/{{ article.slug }}" class="article-card group">
+  <h3 class="font-serif font-semibold text-slate-800 group-hover:text-accent-600 transition-colors mb-1 text-lg leading-snug">
+    {{ article.title }}
+  </h3>
+  <p class="text-sm text-slate-500 mb-3 line-clamp-2">{{ article.description }}</p>
+  <div class="flex flex-wrap gap-1.5">
+    {% for tag in article.tags[:4] %}
+    <span class="tag-chip">{{ tag }}</span>
+    {% endfor %}
+  </div>
+</a>
+{% endmacro %}

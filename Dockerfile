@@ -5,10 +5,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 
 WORKDIR /build
 
-# Scarica Tailwind CSS standalone CLI per linux/amd64
-RUN curl -sLo tailwindcss \
-    https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-x64 \
-    && chmod +x tailwindcss
+# Scarica Tailwind CSS standalone CLI — rileva architettura (amd64 o arm64)
+RUN ARCH=$(uname -m) && \
+    case "$ARCH" in \
+      x86_64)  TAILWIND_ARCH="linux-x64" ;; \
+      aarch64) TAILWIND_ARCH="linux-arm64" ;; \
+      *) echo "Architettura non supportata: $ARCH" && exit 1 ;; \
+    esac && \
+    curl -sLo tailwindcss \
+      "https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-${TAILWIND_ARCH}" && \
+    chmod +x tailwindcss
 
 # Copia solo quello che serve per il build CSS
 COPY tailwind.config.js ./
@@ -23,15 +29,18 @@ FROM python:3.11-slim AS py-builder
 
 WORKDIR /build
 
-# Installa dipendenze build
+# Dipendenze build C (per alcuni pacchetti come tokenizers)
 RUN apt-get update && apt-get install -y --no-install-recommends gcc && rm -rf /var/lib/apt/lists/*
 
+# Copia pyproject.toml + codice (necessario per pip install non-editable)
 COPY pyproject.toml ./
+COPY app/ ./app/
+
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -e . && \
+    pip install --no-cache-dir . && \
     pip install --no-cache-dir setuptools
 
-# Pre-scarica modello sentence-transformers (nella cache Hugging Face default)
+# Pre-scarica modello sentence-transformers a build-time
 ARG EMBEDDING_MODEL=paraphrase-multilingual-mpnet-base-v2
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('${EMBEDDING_MODEL}')"
 
@@ -40,10 +49,10 @@ FROM python:3.11-slim AS runtime
 
 WORKDIR /app
 
-# Copia venv Python dal builder
+# Copia pacchetti Python dal builder
 COPY --from=py-builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
 COPY --from=py-builder /usr/local/bin /usr/local/bin
-# Copia cache modello embedding
+# Copia modello embedding pre-scaricato
 COPY --from=py-builder /root/.cache /root/.cache
 
 # Copia CSS compilato
@@ -54,7 +63,7 @@ COPY app/ /app/app/
 COPY static/js/ /app/static/js/
 COPY pyproject.toml /app/
 
-# Crea directory runtime (sovrascritte dai volumi Docker in produzione)
+# Crea directory runtime (sovrascritte dai volumi in produzione)
 RUN mkdir -p /app/pages /app/pages/.cache /app/data
 
 EXPOSE 8000

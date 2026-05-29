@@ -5,113 +5,113 @@
 [![GitHub stars](https://img.shields.io/github/stars/IceWizard98/wiki-ai?style=social)](https://github.com/IceWizard98/wiki-ai)
 [![GitHub issues](https://img.shields.io/github/issues/IceWizard98/wiki-ai)](https://github.com/IceWizard98/wiki-ai/issues)
 
-Enciclopedia generativa in italiano. L'utente cerca un argomento: se l'articolo non esiste, viene generato automaticamente da un LLM, arricchito di wikilink interni, tag e backlink verso articoli esistenti. Tutto avviene in background; il browser esegue il polling e reindirizza quando l'articolo è pronto.
+An AI-generated Italian encyclopedia. Users search for any topic: if the article doesn't exist, it is generated on-demand by an LLM, enriched with internal wikilinks, tags, and backlinks to existing articles. Generation runs in the background; the browser polls for completion and redirects when the article is ready.
 
-## Funzionalità
+## Features
 
-- **Generazione on-demand** — ogni topic sconosciuto avvia una pipeline LLM asincrona
-- **Wikilink bidirezionali** — forward linker (LLM, normalizzato) + backward linker (regex su slug) collegano articoli tra loro
-- **Ricerca con autocomplete** — dropdown sugli articoli esistenti, creazione inline per topic nuovi
-- **Navigazione** — pagine tag (`/tag/<tag>`), indice A–Z (`/indice`), articolo casuale
-- **Dark mode** — toggle persistente + rispetto `prefers-color-scheme`
-- **Mobile-first** — TOC drawer, reading bar, FAB back-to-top
-- **SEO/GEO** — `robots.txt`, `llms.txt`, Schema.org JSON-LD (Article + BreadcrumbList + WebSite), canonical URL, `og:image`, `<time datetime>`, sitemap XML con pagine statiche
+- **On-demand generation** — every unknown topic triggers an async LLM pipeline
+- **Bidirectional wikilinks** — forward linker (LLM + slug normalization) + backward linker (regex) connect articles to each other
+- **Search with autocomplete** — dropdown over existing articles, inline creation for new topics
+- **Navigation** — tag pages (`/tag/<tag>`), A–Z index (`/indice`), random article
+- **Dark mode** — persistent toggle + `prefers-color-scheme` auto-detection
+- **Mobile-first** — TOC drawer, reading progress bar, back-to-top FAB
+- **SEO / GEO** — `robots.txt`, `llms.txt`, Schema.org JSON-LD (Article + BreadcrumbList + WebSite), canonical URLs, `og:image`, `<time datetime>`, XML sitemap with static pages
 
 ## Stack
 
-| Layer | Tecnologia |
+| Layer | Technology |
 |---|---|
 | Web | FastAPI + Jinja2 |
-| CSS | Tailwind CSS v3 (build standalone CLI) |
+| CSS | Tailwind CSS v3 (standalone CLI build) |
 | Database | SQLite + sqlite-vec (embedding similarity) |
-| Embedding | sentence-transformers (`paraphrase-multilingual-mpnet-base-v2`) |
-| LLM | Anthropic Claude / OpenAI / Ollama (configurabile) |
+| Embeddings | sentence-transformers (`paraphrase-multilingual-mpnet-base-v2`) |
+| LLM | Anthropic Claude / OpenAI / Ollama (configurable) |
 | Container | Docker multi-stage (css-builder → py-builder → runtime) |
 
-## Avvio rapido
+## Quick start
 
-### Con Docker Compose (stack completo con Ollama)
+### Docker Compose (full stack with Ollama)
 
 ```bash
-cp .env.example .env   # oppure crea .env manualmente
+cp .env.example .env   # or create .env manually
 docker compose up -d
 ```
 
-L'app è disponibile su `http://localhost:8000`. Ollama scarica il modello al primo avvio (vedi `docker/ollama-entrypoint.sh`).
+App available at `http://localhost:8000`. Ollama pulls the model on first start (see `docker/ollama-entrypoint.sh`).
 
-### Con LLM cloud (Anthropic o OpenAI)
+### Cloud LLM (Anthropic or OpenAI)
 
 ```bash
 cp .env.example .env
-# Imposta LLM_PROVIDER e la chiave API nel .env
-docker compose up wiki-ai -d   # solo il servizio app, senza Ollama
+# Set LLM_PROVIDER and the API key in .env
+docker compose up wiki-ai -d   # app only, no Ollama
 ```
 
-### Sviluppo locale
+### Local development
 
 ```bash
 pip install -e ".[dev]"
-# Genera il CSS (richiede Tailwind CLI standalone in PATH)
+# Build CSS (requires Tailwind standalone CLI in PATH)
 tailwindcss -i static/css/input.css -o static/css/main.css --watch
 
 uvicorn app.main:app --reload
 ```
 
-## Configurazione `.env`
+## Environment variables
 
-| Variabile | Default | Descrizione |
+| Variable | Default | Description |
 |---|---|---|
 | `LLM_PROVIDER` | `anthropic` | `anthropic` \| `openai` \| `ollama` |
-| `LLM_MODEL` | `claude-sonnet-4-6` | Modello principale (writer) |
-| `LLM_MODEL_FAST` | _(uguale a LLM_MODEL)_ | Modello per step veloci (metadata, linker) |
-| `ANTHROPIC_API_KEY` | — | Richiesto se `LLM_PROVIDER=anthropic` |
-| `OPENAI_API_KEY` | — | Richiesto se `LLM_PROVIDER=openai` |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Endpoint Ollama |
+| `LLM_MODEL` | `claude-sonnet-4-6` | Main model (writer) |
+| `LLM_MODEL_FAST` | _(same as LLM_MODEL)_ | Fast model for quick steps (metadata, linker) |
+| `ANTHROPIC_API_KEY` | — | Required when `LLM_PROVIDER=anthropic` |
+| `OPENAI_API_KEY` | — | Required when `LLM_PROVIDER=openai` |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama endpoint |
 | `EMBEDDING_PROVIDER` | `local` | `local` (sentence-transformers) \| `openai` |
-| `SITE_BASE_URL` | `http://localhost:8000` | URL pubblico del sito (usato in sitemap, canonical, og:image) |
-| `SECTION_PARALLELISM` | `4` | Sezioni generate in parallelo |
+| `SITE_BASE_URL` | `http://localhost:8000` | Public site URL — used in sitemap, canonical, og:image |
+| `SECTION_PARALLELISM` | `4` | Number of sections written in parallel |
 
-## Architettura
+## Architecture
 
-Architettura esagonale (Ports & Adapters):
+Hexagonal architecture (Ports & Adapters):
 
 ```
 app/
-├── domain/          # Article, Outline — oggetti puri senza dipendenze
-├── ports/           # Interfacce: LLMClient, EmbeddingClient, ArticleRepository, …
-├── adapters/        # Implementazioni: AnthropicClient, OllamaClient, SQLiteArticleRepo, …
+├── domain/          # Article, Outline — pure domain objects, no dependencies
+├── ports/           # Interfaces: LLMClient, EmbeddingClient, ArticleRepository, …
+├── adapters/        # Implementations: AnthropicClient, OllamaClient, SQLiteArticleRepo, …
 ├── services/        # ArticleService, BacklinkService, RenderService
-├── pipeline/        # Orchestrator + step della pipeline LLM
+├── pipeline/        # Orchestrator + LLM pipeline steps
 │   └── steps/       # TitleSlug → Outline → SectionWriter → Metadata → ForwardLinker
-└── web/             # FastAPI router, template Jinja2, static JS
+└── web/             # FastAPI router, Jinja2 templates, static JS
 ```
 
-### Pipeline di generazione
+### Generation pipeline
 
 ```
 topic
-  ↓ TitleSlugStep       — titolo canonico + slug
-  ↓ OutlineStep         — struttura a sezioni (JSON)
-  ↓ SectionWriterStep   — corpo in Markdown (parallelo)
+  ↓ TitleSlugStep       — canonical title + slug
+  ↓ OutlineStep         — section structure (JSON)
+  ↓ SectionWriterStep   — Markdown body (parallel)
   ↓ MetadataStep        — description + tags
-  ↓ ForwardLinkerStep   — inserisce [[slug|anchor]] verso articoli esistenti
-  → salva su disco (.md) + SQLite + sitemap
-  ↓ BacklinkService     — aggiorna articoli esistenti con link verso il nuovo
+  ↓ ForwardLinkerStep   — inserts [[slug|anchor]] links to existing articles
+  → persists to disk (.md) + SQLite + sitemap
+  ↓ BacklinkService     — patches existing articles with links back to the new one
 ```
 
-I wikilink `[[slug|testo]]` vengono risolti a HTML al momento del rendering da `RenderService`.
+Wikilinks (`[[slug|text]]`) are resolved to HTML at render time by `RenderService`.
 
-## Test
+## Tests
 
 ```bash
-pytest                         # tutti i test
-pytest tests/test_render_service.py   # singolo file
-pytest -k "test_backward"     # filtro per nome
+pytest                                  # all tests
+pytest tests/test_render_service.py    # single file
+pytest -k "test_backward"              # filter by name
 ```
 
-## Note di produzione
+## Production notes
 
-- Volumi Docker: `./pages` (Markdown sorgente) e `./data` (SQLite + sitemap) devono essere persistenti.
-- Primo avvio con Ollama richiede 2–5 minuti per il download del modello.
-- Il modello embedding (~400 MB) viene pre-scaricato a build-time nell'immagine Docker.
-- `SITE_BASE_URL` deve essere l'URL pubblico reale per canonical URL e sitemap corretti.
+- Docker volumes: `./pages` (Markdown source) and `./data` (SQLite + sitemap) must be persistent.
+- First start with Ollama takes 2–5 minutes to pull the model.
+- The embedding model (~400 MB) is pre-downloaded at Docker build time.
+- Set `SITE_BASE_URL` to the real public URL for correct canonical URLs and sitemap entries.

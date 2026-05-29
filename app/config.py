@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     forward_linker_topk: int = 15
     backlink_topk: int = 10
 
-    # Modelli per step specifici (vuoto = usa llm_model)
+    # Step-specific model overrides (empty = use llm_model)
     llm_model_writer: str = ""
     llm_model_fast: str = ""
 

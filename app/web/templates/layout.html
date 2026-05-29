@@ -4,28 +4,161 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}WikiAI{% endblock %} — WikiAI</title>
-  <meta name="description" content="{% block description %}Wikipedia generativa in italiano{% endblock %}">
+  <meta name="description" content="{% block description %}Un'enciclopedia generativa in italiano, creata dall'intelligenza artificiale.{% endblock %}">
+
+  <!-- Favicon -->
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/img/favicon.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+
+  <!-- OG / Social -->
+  <meta property="og:site_name" content="WikiAI">
+  <meta property="og:title" content="{% block og_title %}WikiAI — Enciclopedia Generativa{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Un'enciclopedia generativa in italiano, creata dall'intelligenza artificiale.{% endblock %}">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:locale" content="it_IT">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{% block tw_title %}WikiAI{% endblock %}">
+  <meta name="twitter:description" content="{% block tw_description %}Enciclopedia generativa in italiano.{% endblock %}">
+
+  <!-- Canonical + robots -->
+  {% block canonical %}<link rel="canonical" href="{{ request.url | string | replace('http://', 'https://') if site_base_url.startswith('https') else request.url }}">{% endblock %}
+  {% block meta_robots %}<meta name="robots" content="index, follow">{% endblock %}
+
+  <!-- Language -->
+  <meta http-equiv="content-language" content="it">
+
+  <!-- og:image / twitter:image -->
+  {% block og_image %}
+  <meta property="og:image" content="{{ site_base_url }}/static/img/og-default.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{ site_base_url }}/static/img/og-default.png">
+  {% endblock %}
+
+  <!-- Sitemap hint -->
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml">
+
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+  <!-- Styles -->
   <link rel="stylesheet" href="/static/css/main.css">
+
+  <!-- Dark mode: apply before render to avoid flash -->
+  <script src="/static/js/theme.js"></script>
+
+  <!-- Schema.org structured data -->
+  {% block schema %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "WikiAI",
+    "description": "Enciclopedia generativa in italiano, creata dall'intelligenza artificiale.",
+    "url": "{{ site_base_url }}/",
+    "inLanguage": "it",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": "{{ site_base_url }}/search?q={search_term_string}"
+      },
+      "query-input": "required name=search_term_string"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "WikiAI",
+      "url": "{{ site_base_url }}/"
+    }
+  }
+  </script>
+  {% endblock %}
+
   {% block head %}{% endblock %}
 </head>
 <body class="min-h-screen flex flex-col">
+
+  <!-- Skip to content (a11y) -->
+  <a href="#main-content" class="skip-link">Salta al contenuto principale</a>
+
+  <!-- Reading bar (article pages only) -->
+  <div id="reading-bar" aria-hidden="true"></div>
+
   {% include "components/navbar.html" %}
 
-  <main class="flex-1">
+  <main id="main-content" class="flex-1" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="border-t border-slate-200 bg-white py-6 mt-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-slate-400">
-      Contenuti generati dall'intelligenza artificiale a scopo informativo ·
-      <a href="/sitemap.xml" class="hover:text-accent-600 transition-colors">Sitemap</a>
+  <footer class="border-t mt-16" style="border-color: var(--border); background: var(--surface);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-sm" style="color: var(--ink-faint);">
+      Contenuti generati dall'intelligenza artificiale · Verifica sempre le informazioni critiche ·
+      <a href="/sitemap.xml" class="hover:underline transition-colors" style="color: var(--ink-muted);">Sitemap</a>
+      <span class="mx-2">·</span>
+      <a href="/indice" class="hover:underline transition-colors" style="color: var(--ink-muted);">Indice A–Z</a>
     </div>
   </footer>
 
-  <script src="/static/js/toc.js"></script>
+  <!-- Back to top -->
+  <button id="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Torna in cima">
+    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+    </svg>
+  </button>
+
+  <!-- Search overlay -->
+  <div id="search-overlay" role="dialog" aria-modal="true" aria-label="Cerca un articolo">
+    <div class="w-full max-w-xl">
+      <form action="/search" method="post" class="flex gap-2">
+        <label for="search-overlay-input" class="sr-only">Cerca un argomento</label>
+        <input
+          id="search-overlay-input"
+          type="text"
+          name="topic"
+          placeholder="Cerca un argomento..."
+          class="search-input flex-1 text-base"
+          autocomplete="off"
+          autofocus
+        >
+        <button type="submit" class="btn-primary px-4 py-3">Cerca</button>
+      </form>
+      <p class="text-sm mt-3 text-center" style="color: var(--ink-muted);">Premi <kbd class="px-1.5 py-0.5 text-xs bg-ink-100 dark:bg-ink-800 rounded">Esc</kbd> per chiudere</p>
+    </div>
+  </div>
+
+  <script src="/static/js/toc.js" defer></script>
   {% block scripts %}{% endblock %}
+
+  <script>
+    // Back to top
+    const btt = document.getElementById('back-to-top');
+    if (btt) {
+      window.addEventListener('scroll', () => {
+        btt.classList.toggle('visible', window.scrollY > 600);
+      }, { passive: true });
+    }
+
+    // Search overlay
+    const overlay = document.getElementById('search-overlay');
+    function openSearch() {
+      overlay.classList.add('open');
+      overlay.style.display = 'flex';
+      document.getElementById('search-overlay-input')?.focus();
+    }
+    function closeSearch() {
+      overlay.classList.remove('open');
+      overlay.style.display = 'none';
+    }
+    overlay?.addEventListener('click', e => { if (e.target === overlay) closeSearch(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeSearch();
+      if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || e.key === '/') {
+        e.preventDefault();
+        openSearch();
+      }
+    });
+  </script>
 </body>
 </html>

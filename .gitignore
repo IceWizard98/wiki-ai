@@ -11,3 +11,4 @@ static/css/main.css
 dist/
 build/
 .pytest_cache/
+pages/

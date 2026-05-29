@@ -8,6 +8,6 @@ class Article:
     title: str
     description: str
     tags: list[str]
-    body_md: str  # markdown sorgente con [[slug|anchor]] wikilink
+    body_md: str  # markdown source with [[slug|anchor]] wikilinks
     created_at: datetime
     updated_at: datetime

@@ -168,5 +168,41 @@ class SQLiteArticleRepo:
             return row is not None
 
     def invalidate_cache(self, slug: str) -> None:
-        # No-op: cache invalidation gestita da FilesystemStorage
+        # No-op: cache invalidation is handled by FilesystemStorage
         pass
+
+    def search_by_prefix(self, query: str, limit: int = 8) -> list[Article]:
+        pattern = f"{query}%"
+        with _conn(self._db_path, self._dim) as conn:
+            rows = conn.execute(
+                """SELECT * FROM articles
+                   WHERE title LIKE ? OR slug LIKE ?
+                   ORDER BY created_at DESC LIMIT ?""",
+                (pattern, pattern, limit),
+            ).fetchall()
+            return [self._row_to_article(r) for r in rows]
+
+    def list_by_tag(self, tag: str, limit: int = 100) -> list[Article]:
+        with _conn(self._db_path, self._dim) as conn:
+            rows = conn.execute(
+                """SELECT a.* FROM articles a, json_each(a.tags) t
+                   WHERE t.value = ?
+                   ORDER BY a.created_at DESC LIMIT ?""",
+                (tag, limit),
+            ).fetchall()
+            return [self._row_to_article(r) for r in rows]
+
+    def top_tags(self, limit: int = 20) -> list[tuple[str, int]]:
+        with _conn(self._db_path, self._dim) as conn:
+            rows = conn.execute(
+                """SELECT json_each.value as tag, COUNT(*) as cnt
+                   FROM articles, json_each(tags)
+                   GROUP BY tag ORDER BY cnt DESC LIMIT ?""",
+                (limit,),
+            ).fetchall()
+            return [(r["tag"], r["cnt"]) for r in rows]
+
+    def list_all(self) -> list[Article]:
+        with _conn(self._db_path, self._dim) as conn:
+            rows = conn.execute("SELECT * FROM articles ORDER BY title ASC").fetchall()
+            return [self._row_to_article(r) for r in rows]

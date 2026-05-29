@@ -40,7 +40,7 @@ class FilesystemStorage:
             return None
         if not md.exists():
             return None
-        # Cache valida solo se più recente del markdown
+        # Cache is valid only if newer than the markdown source
         if html.stat().st_mtime < md.stat().st_mtime:
             return None
         return html.read_text(encoding="utf-8")

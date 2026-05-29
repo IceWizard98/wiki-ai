@@ -39,6 +39,7 @@ COPY pyproject.toml ./
 COPY app/ ./app/
 
 RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
     pip install --no-cache-dir . && \
     pip install --no-cache-dir setuptools
 
@@ -63,6 +64,7 @@ COPY --from=css-builder /build/static/css/main.css /app/static/css/main.css
 # Copia codice applicativo
 COPY app/ /app/app/
 COPY static/js/ /app/static/js/
+COPY static/img/ /app/static/img/
 COPY pyproject.toml /app/
 
 # Crea directory runtime (sovrascritte dai volumi in produzione)

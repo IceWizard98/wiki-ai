@@ -23,8 +23,8 @@ from app.services.slug_service import slugify_topic, ensure_unique
 class ArticlePipeline:
     def __init__(
         self,
-        llm: LLMClient,          # modello principale (writer)
-        llm_fast: LLMClient,     # modello veloce (metadata, linker)
+        llm: LLMClient,          # main model (writer)
+        llm_fast: LLMClient,     # fast model (metadata, linker)
         embedding: EmbeddingClient,
         repo: ArticleRepository,
         storage: ArticleStorage,
@@ -52,25 +52,25 @@ class ArticlePipeline:
             raise
 
     async def _generate(self, topic: str, job_id: str, job_store: dict) -> Article:
-        # Step 1: Titolo e slug
+        # Step 1: title and slug
         self._update_job(job_store, job_id, step="title", progress=5)
         title_result = await TitleSlugStep(self._llm_fast).run(topic)
         title = title_result.title
         slug_raw = slugify_topic(title_result.slug or title)
         slug = ensure_unique(slug_raw, self._repo.exists)
 
-        # Articolo già esistente → ritorna direttamente
+        # Article already exists → return directly
         if self._repo.exists(slug):
             article = self._repo.get(slug)
             self._update_job(job_store, job_id, status="completed", step="done", progress=100, slug=slug)
             return article
 
-        # Step 2: Outline
+        # Step 2: outline
         self._update_job(job_store, job_id, step="outline", progress=15)
         outline = await OutlineStep(self._llm).run(title)
         outline.slug = slug
 
-        # Step 3: Scrittura sezioni in parallelo (con semaphore)
+        # Step 3: write sections in parallel (bounded by semaphore)
         self._update_job(job_store, job_id, step="sections", progress=25)
         sem = asyncio.Semaphore(self._settings.section_parallelism)
         writer_step = SectionWriterStep(self._llm)
@@ -81,22 +81,22 @@ class ArticlePipeline:
 
         section_texts = await asyncio.gather(*[_write_section(s) for s in outline.sezioni])
 
-        # Componi il corpo completo con intestazioni di sezione
+        # Assemble full body with section headings
         body_parts = []
         for section, text in zip(outline.sezioni, section_texts):
             body_parts.append(f"## {section.titolo}\n\n{text.strip()}")
         body_draft = "\n\n".join(body_parts)
 
-        # Step 4: Metadata
+        # Step 4: metadata
         self._update_job(job_store, job_id, step="metadata", progress=65)
         metadata = await MetadataStep(self._llm_fast).run(title, body_draft)
 
-        # Step 5: Embedding
+        # Step 5: embedding
         self._update_job(job_store, job_id, step="embedding", progress=72)
         embed_text = f"{title} {metadata.description} {body_draft[:1000]}"
         embedding = await self._embedding.embed(embed_text)
 
-        # Step 6: Vector search per forward linking
+        # Step 6: vector search for forward linking candidates
         self._update_job(job_store, job_id, step="linking", progress=78)
         similar = self._repo.find_similar(embedding, top_k=self._settings.forward_linker_topk, exclude_slug=slug)
         candidates = [
@@ -105,7 +105,7 @@ class ArticlePipeline:
         ]
         body_linked = await ForwardLinkerStep(self._llm_fast).run(body_draft, candidates)
 
-        # Step 7: Costruisci Article domain object
+        # Step 7: build Article domain object
         now = datetime.now()
         article = Article(
             slug=slug,
@@ -117,16 +117,16 @@ class ArticlePipeline:
             updated_at=now,
         )
 
-        # Step 8: Salvataggio
+        # Step 8: persist
         self._update_job(job_store, job_id, step="saving", progress=88)
         self._storage.write(slug, body_linked)
         self._repo.save(article, embedding)
 
-        # Step 9: Aggiorna tabella links
+        # Step 9: update links table
         links = extract_wikilinks(body_linked)
         self._repo.update_links(slug, links)
 
-        # Step 10: Aggiorna sitemap
+        # Step 10: update sitemap
         self._sitemap.add(slug, title, now)
 
         # Done

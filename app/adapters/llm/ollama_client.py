@@ -18,7 +18,7 @@ class OllamaClient:
         messages.append({"role": "user", "content": prompt})
         payload = {"model": self._model, "messages": messages, "stream": False}
         try:
-            async with httpx.AsyncClient(timeout=120) as client:
+            async with httpx.AsyncClient(timeout=600) as client:
                 response = await client.post(f"{self._base_url}/api/chat", json=payload)
                 response.raise_for_status()
                 return response.json()["message"]["content"]
@@ -28,12 +28,36 @@ class OllamaClient:
             ) from e
 
     async def generate_structured(self, prompt: str, schema: type[T], system: str | None = None) -> T:
-        schema_str = json.dumps(schema.model_json_schema(), ensure_ascii=False)
-        full_prompt = f"{prompt}\n\nRispondi SOLO con JSON valido che rispetta questo schema:\n{schema_str}"
-        result = await self.generate(full_prompt, system)
-        # Estrai JSON dal testo (il modello potrebbe aggiungere markdown fences)
-        text = result.strip()
-        if text.startswith("```"):
-            lines = text.split("\n")
-            text = "\n".join(lines[1:-1])
-        return schema.model_validate_json(text)
+        # Build a simple field-list example instead of the full JSON schema,
+        # which confuses models that try to replicate the schema structure.
+        fields = list(schema.model_fields.keys())
+        example = "{" + ", ".join(f'"{f}": "..."' for f in fields) + "}"
+        full_prompt = (
+            f"{prompt}\n\n"
+            f"Rispondi SOLO con un oggetto JSON valido con questi campi: {fields}.\n"
+            f"Esempio del formato atteso: {example}"
+        )
+        messages = []
+        if system:
+            messages.append({"role": "system", "content": system})
+        messages.append({"role": "user", "content": full_prompt})
+        payload = {
+            "model": self._model,
+            "messages": messages,
+            "stream": False,
+            "format": "json",
+        }
+        for attempt in range(2):
+            try:
+                async with httpx.AsyncClient(timeout=600) as client:
+                    response = await client.post(f"{self._base_url}/api/chat", json=payload)
+                    response.raise_for_status()
+                    text = response.json()["message"]["content"].strip()
+                    if text.startswith("```"):
+                        lines = text.split("\n")
+                        text = "\n".join(lines[1:-1])
+                    return schema.model_validate_json(text)
+            except Exception:
+                if attempt == 1:
+                    raise
+        raise RuntimeError("unreachable")

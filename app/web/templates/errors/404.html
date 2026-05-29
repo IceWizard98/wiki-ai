@@ -1,16 +1,18 @@
 {% extends "layout.html" %}
 
 {% block title %}404 — Non trovato{% endblock %}
+{% block meta_robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 
 {% block content %}
 <div class="max-w-lg mx-auto px-4 py-24 text-center">
-  <p class="text-7xl font-bold text-accent-200 mb-4 font-serif">404</p>
-  <h1 class="text-2xl font-bold font-serif text-slate-800 mb-3">Articolo non trovato</h1>
-  <p class="text-slate-500 mb-8">
+  <p class="text-7xl font-bold font-serif mb-4" style="color: var(--spark);">404</p>
+  <h1 class="text-2xl font-bold font-serif mb-3" style="color: var(--ink);">Articolo non trovato</h1>
+  <p class="mb-8" style="color: var(--ink-muted);">
     Questa pagina non esiste ancora nell'enciclopedia. Vuoi crearla?
   </p>
-  <div class="flex gap-3 justify-center">
-    <a href="/" class="btn-primary">Torna alla home</a>
+  <div class="flex gap-3 justify-center flex-wrap">
+    <a href="/" class="btn-secondary">Torna alla home</a>
+    <a href="javascript:history.back(); setTimeout(() => document.querySelector('[name=topic]')?.focus(), 100)" class="btn-primary">Crea questo articolo</a>
   </div>
 </div>
 {% endblock %}

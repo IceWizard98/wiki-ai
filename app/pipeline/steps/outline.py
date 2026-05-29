@@ -35,6 +35,6 @@ class OutlineStep:
         result = await self._llm.generate_structured(prompt, _OutlineSchema, system=_SYSTEM)
         return Outline(
             title=title,
-            slug="",  # verrà impostato dall'orchestrator
+            slug="",  # set by the orchestrator after slug resolution
             sezioni=[Section(titolo=s.titolo, focus=s.focus, key_points=s.key_points) for s in result.sezioni],
         )

@@ -24,10 +24,10 @@ class AnthropicClient:
             return response.content[0].text
 
     async def generate_structured(self, prompt: str, schema: type[T], system: str | None = None) -> T:
-        # Usa tool use per output strutturato garantito
+        # Use tool use to guarantee structured output
         tool_def = {
             "name": "output",
-            "description": "Output strutturato",
+            "description": "Structured output",
             "input_schema": schema.model_json_schema(),
         }
         kwargs = {
@@ -45,7 +45,7 @@ class AnthropicClient:
             await asyncio.sleep(2)
             response = await self._client.messages.create(**kwargs)
 
-        # Estrai tool use result
+        # extract tool use result
         for block in response.content:
             if block.type == "tool_use":
                 return schema.model_validate(block.input)

@@ -23,16 +23,17 @@ from app.web.routes import router, set_services
 async def lifespan(app: FastAPI):
     settings = get_settings()
 
-    # Crea directory necessarie
+    # Create required directories
     settings.pages_dir.mkdir(parents=True, exist_ok=True)
     (settings.pages_dir / ".cache").mkdir(exist_ok=True)
     settings.db_path.parent.mkdir(parents=True, exist_ok=True)
     settings.sitemap_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Adapter
+    # Adapters
     repo = SQLiteArticleRepo(settings.db_path, settings.embedding_dim)
     storage = FilesystemStorage(settings.pages_dir)
     sitemap = XmlSitemapWriter(settings.sitemap_path, settings.site_base_url)
+    sitemap.ensure_static_pages()
     embedding = create_embedding_client(settings)
 
     llm_main = create_llm_client(settings, model_override=get_writer_model(settings))
@@ -60,7 +61,7 @@ async def lifespan(app: FastAPI):
     article_svc = ArticleService(pipeline=pipeline, backlink_service=backlink_svc, repo=repo)
     render_svc = RenderService(storage=storage, repo=repo)
 
-    # Inietta in routes
+    # Inject into routes
     set_services(article_svc, backlink_svc, render_svc, embedding, repo)
 
     yield  # app running
@@ -83,7 +84,7 @@ def create_app() -> FastAPI:
     @app.exception_handler(404)
     async def not_found_handler(request: Request, exc):
         return templates.TemplateResponse(
-            "errors/404.html", {"request": request}, status_code=404
+            request, "errors/404.html", status_code=404
         )
 
     return app

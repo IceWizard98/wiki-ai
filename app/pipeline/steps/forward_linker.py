@@ -1,6 +1,21 @@
+import re
 from dataclasses import dataclass
 
 from app.ports.llm_client import LLMClient
+
+_WIKILINK_RE = re.compile(r'\[\[([^\]|]+)(\|[^\]]+)?\]\]')
+
+
+def _normalize_slugs(text: str, valid_slugs: set[str]) -> str:
+    """Force wikilink slugs to lowercase and strip any not in valid_slugs."""
+    def _fix(m: re.Match) -> str:
+        raw = m.group(1).strip()
+        rest = m.group(2) or ''
+        lower = raw.lower()
+        if lower in valid_slugs:
+            return f'[[{lower}{rest}]]'
+        return m.group(0)
+    return _WIKILINK_RE.sub(_fix, text)
 
 
 @dataclass
@@ -33,11 +48,13 @@ class ForwardLinkerStep:
 
     async def run(self, body_md: str, candidates: list[CandidateArticle]) -> str:
         if not candidates:
-            return body_md  # Nessuna chiamata LLM se non ci sono candidati
+            return body_md  # no candidates → skip LLM call
 
         candidates_list = "\n".join(
             f"- slug: {c.slug} | titolo: {c.title} | descrizione: {c.description}"
             for c in candidates
         )
         prompt = _PROMPT_TMPL.format(candidates_list=candidates_list, body_md=body_md)
-        return await self._llm.generate(prompt, system=_SYSTEM)
+        result = await self._llm.generate(prompt, system=_SYSTEM)
+        valid_slugs = {c.slug for c in candidates}
+        return _normalize_slugs(result, valid_slugs)

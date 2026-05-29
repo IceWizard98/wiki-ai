@@ -2,55 +2,252 @@
 
 {% block title %}{{ article.title }}{% endblock %}
 {% block description %}{{ article.description }}{% endblock %}
+{% block og_title %}{{ article.title }} — WikiAI{% endblock %}
+{% block og_description %}{{ article.description }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block tw_title %}{{ article.title }}{% endblock %}
+{% block tw_description %}{{ article.description }}{% endblock %}
+
+{% block canonical %}<link rel="canonical" href="{{ site_base_url }}/wiki/{{ article.slug }}">{% endblock %}
+
+{% block og_image %}
+<meta property="og:image" content="{{ site_base_url }}/static/img/og-default.png">
+<meta property="og:url" content="{{ site_base_url }}/wiki/{{ article.slug }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ site_base_url }}/static/img/og-default.png">
+{% endblock %}
+
+{% block schema %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": {{ article.title | tojson }},
+  "description": {{ article.description | tojson }},
+  "url": "{{ site_base_url }}/wiki/{{ article.slug }}",
+  "inLanguage": "it",
+  "datePublished": "{{ article.created_at.strftime('%Y-%m-%dT%H:%M:%SZ') }}",
+  "dateModified": "{{ (article.updated_at or article.created_at).strftime('%Y-%m-%dT%H:%M:%SZ') }}",
+  "author": {
+    "@type": "Organization",
+    "name": "WikiAI",
+    "url": "{{ site_base_url }}/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "WikiAI",
+    "url": "{{ site_base_url }}/"
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "WikiAI",
+    "url": "{{ site_base_url }}/"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "WikiAI",
+      "item": "{{ site_base_url }}/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": {{ article.title | tojson }},
+      "item": "{{ site_base_url }}/wiki/{{ article.slug }}"
+    }
+  ]
+}
+</script>
+{% endblock %}
 
 {% block content %}
 <!-- Hero articolo -->
-<div class="bg-white border-b border-slate-200">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<header class="border-b" style="background: var(--surface); border-color: var(--border);">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
     <div class="max-w-3xl">
-      <h1 class="text-4xl sm:text-5xl font-bold font-serif text-slate-900 mb-4 leading-tight">
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold font-serif leading-tight mb-3" style="color: var(--ink);">
         {{ article.title }}
       </h1>
-      <p class="text-xl text-slate-600 mb-5 leading-relaxed">{{ article.description }}</p>
+      <p class="text-base sm:text-lg mb-4 leading-relaxed" style="color: var(--ink-muted);">{{ article.description }}</p>
 
-      <!-- Tags -->
-      {% if article.tags %}
-      <div class="flex flex-wrap gap-2 mb-5">
-        {% for tag in article.tags %}
-        <span class="tag-chip">{{ tag }}</span>
-        {% endfor %}
+      <!-- Tags + meta row -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-1">
+        {% if article.tags %}
+        <div class="flex flex-wrap gap-1.5 overflow-x-auto" style="scrollbar-width: none;">
+          {% for tag in article.tags %}
+          <a href="/tag/{{ tag | urlencode }}" class="tag-chip-link">{{ tag }}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <span class="reading-time flex-shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+          </svg>
+          {{ reading_minutes }} min
+        </span>
       </div>
-      {% endif %}
 
-      <!-- Meta -->
-      <p class="text-sm text-slate-400">
-        Creato il {{ article.created_at.strftime('%d %B %Y') }}
-        {% if article.updated_at != article.created_at %}
-        · Aggiornato il {{ article.updated_at.strftime('%d %B %Y') }}
+      <p class="text-xs mt-2" style="color: var(--ink-faint);">
+        Creato il <time datetime="{{ article.created_at.strftime('%Y-%m-%d') }}">{{ article.created_at.strftime('%d %B %Y') }}</time>
+        {% if article.updated_at and article.updated_at != article.created_at %}
+        · Aggiornato il <time datetime="{{ article.updated_at.strftime('%Y-%m-%d') }}">{{ article.updated_at.strftime('%d %B %Y') }}</time>
         {% endif %}
       </p>
+    </div>
+  </div>
+</header>
+
+<!-- AI notice -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+  <div class="max-w-3xl">
+    <div class="ai-notice" role="note">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <span>Generato dall'intelligenza artificiale — verifica le informazioni critiche prima di affidarti a esse.</span>
     </div>
   </div>
 </div>
 
 <!-- Corpo + Sidebar -->
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
   <div class="lg:grid lg:grid-cols-4 lg:gap-10">
+
     <!-- Corpo articolo -->
     <article class="lg:col-span-3 min-w-0">
-      <div class="prose prose-lg prose-slate max-w-none">
+      <div class="prose prose-lg max-w-none dark:prose-invert" style="font-family: var(--font-serif, 'Lora', serif);">
         {{ body_html | safe }}
       </div>
+
+      <!-- Mobile: correlati inline (sotto l'articolo) -->
+      {% if related or backlinks %}
+      <div class="lg:hidden mt-10 pt-8 border-t space-y-6" style="border-color: var(--border);">
+        {% if related %}
+        <div>
+          <h3 class="sidebar-heading">Vedi anche</h3>
+          <ul class="space-y-2 mt-2">
+            {% for a in related %}
+            <li><a href="/wiki/{{ a.slug }}" class="sidebar-link">{{ a.title }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+        {% if backlinks %}
+        <div>
+          <h3 class="sidebar-heading">Linkano qui</h3>
+          <ul class="space-y-2 mt-2">
+            {% for a in backlinks %}
+            <li><a href="/wiki/{{ a.slug }}" class="sidebar-link">{{ a.title }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
     </article>
 
-    <!-- Sidebar -->
+    <!-- Sidebar desktop (sticky) -->
     <div class="hidden lg:block lg:col-span-1">
-      <div class="sticky top-24">
-        {% with related=related, backlinks=backlinks %}
-        {% include "components/sidebar.html" %}
-        {% endwith %}
-      </div>
+      <aside class="sticky top-20 space-y-6" aria-label="Indice e collegamenti correlati">
+        <!-- TOC (populated by toc.js) -->
+        <div id="toc-section" class="surface-card">
+          <h3 class="sidebar-heading">In questo articolo</h3>
+          <ul id="toc-list" class="space-y-0.5 mt-2" role="list"></ul>
+        </div>
+
+        {% if related %}
+        <div class="surface-card">
+          <h3 class="sidebar-heading">Vedi anche</h3>
+          <ul class="space-y-2 mt-2" role="list">
+            {% for a in related %}
+            <li><a href="/wiki/{{ a.slug }}" class="sidebar-link">{{ a.title }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        {% if backlinks %}
+        <div class="surface-card">
+          <h3 class="sidebar-heading">Linkano qui</h3>
+          <ul class="space-y-2 mt-2" role="list">
+            {% for a in backlinks %}
+            <li><a href="/wiki/{{ a.slug }}" class="sidebar-link">{{ a.title }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </aside>
     </div>
+
   </div>
 </div>
+
+<!-- Mobile TOC drawer -->
+<div id="toc-drawer" role="dialog" aria-modal="true" aria-label="Indice dell'articolo">
+  <div id="toc-drawer-backdrop" onclick="closeTocDrawer()"></div>
+  <div id="toc-drawer-panel">
+    <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border);">
+      <h2 class="font-semibold text-sm" style="color: var(--ink);">In questo articolo</h2>
+      <button onclick="closeTocDrawer()" aria-label="Chiudi indice" class="theme-toggle p-1">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <ul id="toc-list-mobile" class="p-4 space-y-1" role="list"></ul>
+  </div>
+</div>
+
+<!-- TOC mobile FAB -->
+<button id="toc-fab" onclick="openTocDrawer()" aria-label="Apri indice dell'articolo" aria-controls="toc-drawer">
+  <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h8m-8 6h16"/>
+  </svg>
+</button>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openTocDrawer() {
+  const drawer = document.getElementById('toc-drawer');
+  drawer.classList.add('open');
+  // Focus first link
+  const first = drawer.querySelector('a, button');
+  if (first) first.focus();
+  document.body.style.overflow = 'hidden';
+}
+function closeTocDrawer() {
+  const drawer = document.getElementById('toc-drawer');
+  drawer.classList.remove('open');
+  document.body.style.overflow = '';
+  document.getElementById('toc-fab')?.focus();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('toc-drawer')?.classList.contains('open')) {
+    closeTocDrawer();
+  }
+});
+
+// Reading progress bar
+const bar = document.getElementById('reading-bar');
+const article = document.querySelector('article .prose');
+if (bar && article) {
+  function updateBar() {
+    const rect = article.getBoundingClientRect();
+    const total = rect.height - window.innerHeight;
+    const scrolled = Math.max(0, -rect.top);
+    bar.style.width = total > 0 ? Math.min(100, (scrolled / total) * 100) + '%' : '100%';
+  }
+  window.addEventListener('scroll', updateBar, { passive: true });
+  updateBar();
+}
+</script>
 {% endblock %}

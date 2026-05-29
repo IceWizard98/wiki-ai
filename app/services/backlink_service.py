@@ -23,8 +23,13 @@ class BacklinkService:
         self._storage = storage
         self._settings = settings
 
+    @staticmethod
+    def _title_root(title: str) -> str:
+        """Return lowercase 4-char root of title for substring pre-screening."""
+        return title.lower()[:4]
+
     async def propagate_to_existing(self, new_article: Article, new_embedding: list[float]) -> None:
-        # Trova articoli esistenti correlati al nuovo
+        # find existing articles related to the new one
         candidates = self._repo.find_similar(
             new_embedding,
             top_k=self._settings.backlink_topk,
@@ -32,12 +37,17 @@ class BacklinkService:
         )
 
         step = BackwardLinkerStep(self._llm_fast)
+        root = self._title_root(new_article.title)
 
         for candidate_article, _score in candidates:
             if not self._storage.exists(candidate_article.slug):
                 continue
 
             existing_body = self._storage.read(candidate_article.slug)
+
+            # Pre-screen: skip LLM call if title root not in body
+            if root not in existing_body.lower():
+                continue
 
             updated_body = await step.run(
                 existing_body_md=existing_body,
@@ -49,11 +59,11 @@ class BacklinkService:
             if updated_body is None:
                 continue
 
-            # Aggiorna storage e DB
+            # update storage and DB
             self._storage.write(candidate_article.slug, updated_body)
             self._storage.invalidate_cache(candidate_article.slug)
             self._repo.update_body(candidate_article.slug, updated_body)
 
-            # Aggiorna tabella links con i nuovi wikilink
+            # update links table with new wikilinks
             new_links = extract_wikilinks(updated_body)
             self._repo.update_links(candidate_article.slug, new_links)

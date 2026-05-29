@@ -2,27 +2,79 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─── CSS custom properties ────────────────────────────────────── */
+:root {
+  --surface:   #fafaf7;
+  --surface-2: #f0efe9;
+  --ink:       #2d2a22;
+  --ink-muted: #736d5d;
+  --ink-faint:  #918c7c;
+  --spark:     #d97706;
+  --spark-light: #fef3c7;
+  --border:    #d8d6cc;
+}
+
+.dark {
+  --surface:   #0d1117;
+  --surface-2: #161b22;
+  --ink:       #e2ddd5;
+  --ink-muted: #a09a8e;
+  --ink-faint:  #6b6560;
+  --spark:     #fbbf24;
+  --spark-light: #451a03;
+  --border:    #2d2a22;
+}
+
+/* ─── Base ────────────────────────────────────────────────────── */
 @layer base {
   html {
-    @apply text-slate-800 antialiased;
+    background-color: var(--surface);
+    color: var(--ink);
+    @apply antialiased;
   }
 
   body {
-    @apply bg-slate-50;
+    background-color: var(--surface);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--spark);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Skip link */
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100];
+    @apply px-4 py-2 bg-white text-ink-900 font-medium rounded-lg shadow-lg;
+    outline: 2px solid var(--spark);
   }
 }
 
+/* ─── Components ──────────────────────────────────────────────── */
 @layer components {
   .wiki-link {
-    @apply text-accent-600 underline decoration-accent-200 hover:text-accent-700 hover:decoration-accent-400 transition-colors duration-150;
+    color: var(--spark);
+    @apply underline decoration-amber-300 dark:decoration-amber-700;
+    @apply hover:opacity-80 transition-opacity duration-150;
   }
 
   .tag-chip {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-accent-50 text-accent-700 hover:bg-accent-100 transition-colors duration-150 cursor-pointer;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    @apply bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300;
+    @apply hover:bg-amber-200 dark:hover:bg-amber-900/50;
+    @apply transition-colors duration-150;
+  }
+
+  .tag-chip-link {
+    @apply tag-chip cursor-pointer no-underline;
   }
 
   .article-card {
-    @apply block p-5 bg-white rounded-xl border border-slate-200 hover:border-accent-300 hover:shadow-md transition-all duration-150 no-underline;
+    @apply block p-5 bg-white dark:bg-ink-900 rounded-xl;
+    @apply border border-ink-200 dark:border-ink-700;
+    @apply hover:border-spark-400 dark:hover:border-spark-600 hover:shadow-md;
+    @apply transition-all duration-150 no-underline;
   }
 
   .article-card:hover {
@@ -30,22 +82,160 @@
   }
 
   .search-input {
-    @apply w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent bg-white text-slate-800 placeholder-slate-400 transition-all duration-150;
+    @apply w-full px-4 py-3 rounded-xl;
+    @apply border border-ink-300 dark:border-ink-600;
+    @apply bg-white dark:bg-ink-900;
+    @apply text-ink-800 dark:text-ink-100;
+    @apply placeholder-ink-400 dark:placeholder-ink-500;
+    @apply focus:outline-none focus:ring-2 focus:ring-spark-500 focus:border-transparent;
+    @apply transition-all duration-150;
   }
 
   .btn-primary {
-    @apply px-6 py-3 bg-accent-600 text-white font-medium rounded-xl hover:bg-accent-700 transition-colors duration-150 cursor-pointer;
+    @apply px-6 py-3 font-medium rounded-xl;
+    @apply bg-ink-900 dark:bg-ink-100 text-white dark:text-ink-900;
+    @apply hover:bg-ink-700 dark:hover:bg-ink-200;
+    @apply transition-colors duration-150 cursor-pointer;
   }
 
   .btn-secondary {
-    @apply px-4 py-2 text-accent-600 font-medium rounded-lg hover:bg-accent-50 transition-colors duration-150;
+    @apply px-4 py-2 font-medium rounded-lg;
+    @apply text-ink-700 dark:text-ink-300;
+    @apply hover:bg-ink-100 dark:hover:bg-ink-800;
+    @apply transition-colors duration-150;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg;
+    @apply text-ink-600 dark:text-ink-400;
+    @apply hover:bg-ink-100 dark:hover:bg-ink-800;
+    @apply transition-colors duration-150;
   }
 
   .sidebar-link {
-    @apply block text-sm text-slate-600 hover:text-accent-600 py-1 transition-colors duration-150 truncate;
+    @apply block text-sm py-1 transition-colors duration-150 truncate;
+    @apply text-ink-600 dark:text-ink-400 hover:text-spark-700 dark:hover:text-spark-400;
   }
 
   .sidebar-heading {
-    @apply text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2;
+    @apply text-xs font-semibold uppercase tracking-wider mb-2;
+    @apply text-ink-400 dark:text-ink-500;
   }
+
+  /* AI notice banner */
+  .ai-notice {
+    @apply flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm;
+    @apply bg-amber-50 dark:bg-amber-900/20;
+    @apply text-amber-800 dark:text-amber-300;
+    @apply border border-amber-200 dark:border-amber-800;
+  }
+
+  /* Reading progress bar */
+  #reading-bar {
+    @apply fixed top-0 left-0 h-0.5 z-[60];
+    background: var(--spark);
+    width: 0%;
+    transition: width 0.1s linear;
+  }
+
+  /* Back-to-top FAB */
+  #back-to-top {
+    @apply fixed bottom-6 left-6 z-50;
+    @apply w-10 h-10 rounded-full shadow-lg;
+    @apply flex items-center justify-center;
+    @apply bg-white dark:bg-ink-800 border border-ink-200 dark:border-ink-700;
+    @apply text-ink-600 dark:text-ink-400;
+    @apply hover:bg-ink-50 dark:hover:bg-ink-700;
+    @apply transition-all duration-200;
+    @apply opacity-0 pointer-events-none;
+  }
+
+  #back-to-top.visible {
+    @apply opacity-100 pointer-events-auto;
+  }
+
+  /* TOC mobile FAB */
+  #toc-fab {
+    @apply fixed bottom-6 right-6 z-50 lg:hidden;
+    @apply w-12 h-12 rounded-full shadow-lg;
+    @apply flex items-center justify-center;
+    @apply bg-ink-900 dark:bg-ink-100 text-white dark:text-ink-900;
+    @apply transition-all duration-200;
+  }
+
+  /* TOC mobile drawer */
+  #toc-drawer {
+    @apply fixed inset-0 z-[70] lg:hidden;
+    @apply pointer-events-none;
+  }
+
+  #toc-drawer.open {
+    @apply pointer-events-auto;
+  }
+
+  #toc-drawer-backdrop {
+    @apply absolute inset-0 bg-ink-900/40 dark:bg-ink-950/60;
+    @apply opacity-0 transition-opacity duration-200;
+  }
+
+  #toc-drawer.open #toc-drawer-backdrop {
+    @apply opacity-100;
+  }
+
+  #toc-drawer-panel {
+    @apply absolute top-0 right-0 h-full w-72 max-w-full;
+    @apply bg-white dark:bg-ink-900 shadow-2xl;
+    @apply transform translate-x-full transition-transform duration-200;
+    @apply overflow-y-auto;
+  }
+
+  #toc-drawer.open #toc-drawer-panel {
+    @apply translate-x-0;
+  }
+
+  /* Navbar dark */
+  .nav-surface {
+    @apply bg-white dark:bg-ink-950 border-b border-ink-200 dark:border-ink-800;
+  }
+
+  /* Search overlay */
+  #search-overlay {
+    @apply fixed inset-0 z-[80] bg-ink-900/50 dark:bg-ink-950/70;
+    @apply flex items-start justify-center pt-16 px-4;
+    @apply hidden;
+  }
+
+  #search-overlay.open {
+    @apply block;
+  }
+
+  /* Reading time badge */
+  .reading-time {
+    @apply inline-flex items-center gap-1.5 text-sm;
+    @apply text-ink-500 dark:text-ink-500;
+  }
+
+  /* Surface card */
+  .surface-card {
+    @apply bg-white dark:bg-ink-900 rounded-xl p-4;
+    @apply border border-ink-100 dark:border-ink-800;
+  }
+
+  /* Dark mode toggle */
+  .theme-toggle {
+    @apply p-2 rounded-lg;
+    @apply text-ink-500 dark:text-ink-400;
+    @apply hover:bg-ink-100 dark:hover:bg-ink-800;
+    @apply transition-colors duration-150;
+  }
+}
+
+/* ─── Print ───────────────────────────────────────────────────── */
+@media print {
+  nav, footer, aside, #reading-bar, #back-to-top, #toc-fab, #toc-drawer,
+  .ai-notice, button, .tag-chip { display: none !important; }
+  body { background: white !important; color: black !important; }
+  .prose { max-width: 100% !important; }
+  a { color: inherit !important; text-decoration: underline; }
+  h1, h2, h3 { break-after: avoid; }
 }

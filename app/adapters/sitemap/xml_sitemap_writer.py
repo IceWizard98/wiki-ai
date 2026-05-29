@@ -39,7 +39,7 @@ class XmlSitemapWriter:
         root = self._load()
         loc = self._loc(slug)
 
-        # Rimuovi eventuale entry esistente per lo stesso slug
+        # Remove existing entry for the same slug if present
         for url in root.findall(f"{{{_NS}}}url"):
             loc_el = url.find(f"{{{_NS}}}loc")
             if loc_el is not None and loc_el.text == loc:
@@ -63,3 +63,27 @@ class XmlSitemapWriter:
                 root.remove(url)
                 break
         self._atomic_write(root)
+
+    def ensure_static_pages(self) -> None:
+        """Add homepage and other static pages if not already present."""
+        static = [
+            (f"{self._base_url}/", "1.0", "daily"),
+            (f"{self._base_url}/indice", "0.7", "weekly"),
+        ]
+        root = self._load()
+        existing = {
+            url.find(f"{{{_NS}}}loc").text
+            for url in root.findall(f"{{{_NS}}}url")
+            if url.find(f"{{{_NS}}}loc") is not None
+        }
+        changed = False
+        for loc_text, priority, changefreq in static:
+            if loc_text not in existing:
+                url_el = ET.SubElement(root, f"{{{_NS}}}url")
+                ET.SubElement(url_el, f"{{{_NS}}}loc").text = loc_text
+                ET.SubElement(url_el, f"{{{_NS}}}lastmod").text = datetime.utcnow().date().isoformat()
+                ET.SubElement(url_el, f"{{{_NS}}}changefreq").text = changefreq
+                ET.SubElement(url_el, f"{{{_NS}}}priority").text = priority
+                changed = True
+        if changed:
+            self._atomic_write(root)
